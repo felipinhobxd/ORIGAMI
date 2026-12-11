@@ -9,11 +9,15 @@ export default defineConfig({
   timeout: 75_000,
   expect: { timeout: runBudget + 2500 },
   workers: 2,
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'firefox', use: { browserName: 'firefox' } },
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
   use: {
     baseURL: previewUrl,
-    browserName: 'chromium',
     viewport: { width: 1440, height: 960 },
-    trace: 'retain-on-failure',
+    trace: { mode: 'retain-on-failure', screenshots: false },
   },
   webServer: {
     command: `npm run preview -- --host 127.0.0.1 --port ${previewPort} --strictPort`,

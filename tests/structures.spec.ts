@@ -88,7 +88,7 @@ test('queue preserves FIFO and front/rear across reads, duplicates and empty sta
   await expect(group.locator('.structure-node')).toHaveCount(3);
 });
 
-test('linked list uses observed links, highlights exact instructions and reverses with the timeline', async ({ page }, info) => {
+test('linked list uses observed links, highlights exact instructions and reverses with the timeline', async ({ page }) => {
   const events = await execute(page, [
     'from origami import LinkedList',
     'chain = LinkedList("playlist")',
@@ -153,6 +153,5 @@ test('linked list uses observed links, highlights exact instructions and reverse
     else expect(graphic.y).toBeGreaterThan(text.y + text.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await expect(group.getByText('HEAD', { exact: true })).toBeVisible();
-    await page.getByRole('region', { name: 'Execution results' }).screenshot({ path: info.outputPath(`structures-${width}.png`) });
   }
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { examples, type Example } from '../examples';
 import {
-  addFiles, defaultWorkspace, deleteFile, fileFromExample, openWorkspaceDatabase, readWorkspace, rememberSelection, saveFile, selectFile, type WorkFile,
+  addFiles, defaultWorkspace, deleteFile, fileFromExample, openWorkspaceDatabase, readWorkspace, rememberSelection, replaceWorkspace, saveFile, selectFile, type WorkFile, type Workspace,
 } from './files';
 
 export function useWorkspace() {
@@ -77,6 +77,13 @@ export function useWorkspace() {
     if (db) void trackWrite(addFiles(db, imported, first.id));
   }
 
+  async function restoreWorkspace(next: Workspace) {
+    const db = database.current;
+    if (db && !(await trackWrite(replaceWorkspace(db, next)))) return false;
+    setWorkspace(next);
+    return true;
+  }
+
   async function removeFile(file: WorkFile) {
     const fallback = files.find(({ id }) => id !== file.id)?.id ?? null;
     const db = database.current;
@@ -104,5 +111,5 @@ export function useWorkspace() {
   }
 
   const files = [...workspace.files].sort((first, second) => first.name.localeCompare(second.name));
-  return { activeFile, files, loading, storageError, pendingWrites, upsert, openExample, importFiles, removeFile };
+  return { activeFile, files, loading, storageError, pendingWrites, upsert, openExample, importFiles, restoreWorkspace, removeFile };
 }

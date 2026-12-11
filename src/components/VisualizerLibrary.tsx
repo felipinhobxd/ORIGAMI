@@ -31,12 +31,11 @@ export function VisualizerLibrary({ onClose, onChoose }: { onClose: () => void; 
     <p id="library-intro">{t('libraryIntro')}</p>
     <ul className="library-cards">
       {visualizers.map(({ title, description, example, icon: Icon }) => <li key={example}>
-        <button type="button" onClick={() => onChoose(example)} aria-labelledby={`visualizer-${example}`}
-          aria-describedby={`description-${example}`}>
+        <button type="button" onClick={() => onChoose(example)}>
           <span className="library-icon"><Icon size={19} aria-hidden="true" /></span>
           <span className="library-card-copy">
-            <strong id={`visualizer-${example}`}>{t(title)}</strong>
-            <span id={`description-${example}`}>{t(description)}</span>
+            <strong>{t(title)}</strong>
+            <span>{t(description)}</span>
           </span>
           <ArrowRight size={15} aria-hidden="true" />
         </button>

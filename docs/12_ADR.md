@@ -121,3 +121,43 @@ Este documento registra decisões iniciais. Novas decisões devem incluir contex
 **Decisão:** usar por padrão o maior valor entre o intervalo observado e o intervalo mínimo de leitura de cada tipo de evento. Operações semânticas e chamadas e retornos recebem mais tempo de leitura. Manter **Tempo gravado** como opção para reproduzir as diferenças de timestamps diretamente.
 
 **Consequências:** ambos os modos usam os mesmos eventos, posições e estados. A velocidade de apresentação fica separada da execução Python e a navegação manual continua imediata.
+
+## ADR-014 — Backup versionado da sessão
+
+**Data:** 2026-12-11.
+
+**Contexto:** os rascunhos locais precisam de portabilidade sem enviar código ou traces a um servidor. Uma sessão útil inclui tanto o workspace quanto o replay atual, mas a importação não pode executar código nem substituir rascunhos silenciosamente.
+
+**Decisão:** usar um documento JSON estrito com formato e versão explícitos, limites próprios e validação de todos os eventos antes da prévia. A confirmação substitui arquivos e seleção em uma transação atômica. O trace restaurado permanece em memória e a timeline volta pausada; arquivos e seleção continuam no IndexedDB.
+
+**Consequências:** backups podem conter código e valores sensíveis capturados, portanto a UI apresenta essa advertência. Arquivos inválidos ou incompatíveis são rejeitados antes de qualquer mutação. Recarregar a página preserva o workspace importado, mas não o trace importado; o backup exportado é necessário para restaurá-lo novamente.
+
+## ADR-015 — Tema claro por tokens compartilhados
+
+**Data:** 2026-12-11.
+
+**Contexto:** o tema claro precisa incluir editor, visualizadores, diálogos e página de ajuda sem depender de inversão de cores nem alterar a aparência escura existente.
+
+**Decisão:** manter os valores escuros como padrão e compartilhar tokens para todas as cores de apresentação, incluindo sintaxe e gradientes. O tema claro redefine esses tokens com valores próprios. A preferência fica em `localStorage`, separada do backup de arquivos e traces, e é aplicada no HTML antes dos estilos.
+
+**Consequências:** componentes React e CodeMirror respondem à mesma troca sem reexecutar código ou recriar o trace. A escolha persiste entre páginas da origem. O modo automático pelo sistema e uma auditoria completa de contraste em todos os estados ficam fora desta etapa; os testes atuais cobrem persistência e pares centrais de texto e fundo.
+
+## ADR-016 — Sincronização entre CodeMirror e React
+
+**Data:** 2026-12-11.
+
+**Contexto:** testes no Firefox mostraram que substituir todo o texto podia produzir notificações intermediárias, inclusive documento vazio. Uma resposta do estado React a uma edição antiga podia sobrescrever o documento mais recente e fazer o worker receber código diferente do editor visível.
+
+**Decisão:** coalescer as notificações de edição do CodeMirror em um frame e registrar valores emitidos para não reaplicar respostas antigas do estado React. Ao executar, ler o documento diretamente do editor e sincronizar esse valor com o workspace. Um bloqueio por referência impede alterações tardias enquanto a execução está ativa, e o indicador de salvamento deve ser aguardado antes de recarregar.
+
+**Consequências:** botão e atalho executam o documento observado no momento da ação, mesmo durante uma sequência rápida de edição. Os testes instrumentam a requisição ao worker para verificar o código recebido e a posição final da timeline.
+
+## ADR-017 — Matriz de compatibilidade e acessibilidade automatizada
+
+**Data:** 2026-12-11.
+
+**Contexto:** a suíte apenas em Chromium não detectava diferenças de edição e foco entre engines. Contraste de hover, regiões roláveis e nomes acessíveis também precisavam de verificação repetível.
+
+**Decisão:** executar a mesma suíte Playwright em Chromium, Firefox e WebKit, sem capturas automáticas. Adicionar axe-core para regras WCAG A/AA, testes explícitos de teclado e movimento reduzido e CI com um job de qualidade e um job E2E por navegador. O painel rolável de leitura é focalizável e os cartões usam seu conteúdo visível como nome acessível.
+
+**Consequências:** regressões de compatibilidade e acessibilidade passam a bloquear pushes e pull requests. A automação não substitui revisão visual, testes manuais com tecnologias assistivas ou garantia de compatibilidade fora dos navegadores e estados exercitados.

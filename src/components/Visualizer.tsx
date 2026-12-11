@@ -38,7 +38,7 @@ export function Visualizer({ state, event, recursive }: {
       {numeric ? <div className={`bars ${hasNegative ? 'signed' : ''}`} role="group" aria-label={t('namedList', { name: array.name })} style={{ minWidth: numbers.length * 34 }}>
         <svg className="chart-defs" aria-hidden="true">
           <defs><linearGradient id="bar-gradient" x2="0%" y2="100%">
-            <stop stopColor="#3476ed" /><stop offset="100%" stopColor="#173c85" />
+            <stop stopColor="var(--bar-start)" /><stop offset="100%" stopColor="var(--bar-end)" />
           </linearGradient></defs>
         </svg>
         {numbers.map((value, index) => {

@@ -23,6 +23,10 @@ ORIGAMI deve parecer um laboratório criativo de computação: técnico, elegant
 
 O tema claro deve preservar contraste e hierarquia, não apenas inverter cores.
 
+O laboratório inicia em tema escuro. O botão com Sol/Lua na barra superior alterna para o tema claro e mantém a escolha em `localStorage` na origem do laboratório. A página de ajuda usa a mesma preferência. Um pequeno inicializador no HTML aplica a escolha antes dos estilos para evitar uma troca visível ao recarregar.
+
+Cores de superfícies, texto, estados, visualizadores, timeline e sintaxe do CodeMirror usam tokens compartilhados em `src/styles.css`. O tema claro possui valores próprios para seleção, foco, erros e destaques; não é produzido por inversão ou filtro. O `meta[name="theme-color"]` e o esquema de controles nativos acompanham a seleção. Não há modo automático pelo sistema nesta etapa.
+
 ## Tipografia
 
 - Sans-serif legível para interface.

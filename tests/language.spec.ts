@@ -49,7 +49,7 @@ test('translates an existing trace and keeps the playback position and raw Pytho
   await expect(page.locator('.console pre').first()).toHaveText('[8, 12, 17, 23, 34, 42, 51, 65]');
 });
 
-test('fits long and right-to-left labels on a 360px screen', async ({ page }, info) => {
+test('fits long and right-to-left labels on a 360px screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 900 });
   await page.goto('/');
   for (const locale of ['de', 'hi', 'ru', 'zh-CN', 'ja', 'ar']) {
@@ -68,12 +68,9 @@ test('fits long and right-to-left labels on a 360px screen', async ({ page }, in
       expect(loaded).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     }
-    if (locale !== 'de' && locale !== 'ru') {
-      await page.screenshot({ path: info.outputPath(`language-${locale}-360.png`), fullPage: true });
-    }
   }
   await expect(page.getByRole('textbox', { name: 'شيفرة Python' })).toBeVisible();
   await expect(page.locator('.code-mount')).toHaveAttribute('dir', 'ltr');
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.screenshot({ path: info.outputPath('language-ar-1440.png'), fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
 });

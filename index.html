@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050914" />
+    <script>
+      (() => {
+        let theme = 'dark';
+        try { if (localStorage.getItem('origami.theme') === 'light') theme = 'light'; } catch { /* Use dark. */ }
+        document.documentElement.dataset.theme = theme;
+        if (theme === 'light') document.querySelector('meta[name="theme-color"]').content = '#f3f6fb';
+      })();
+    </script>
     <meta name="description" content="A visual lab for running and exploring Python code." />
     <link rel="icon" href="/origami.svg" type="image/svg+xml" />
     <title>ORIGAMI — Execution lab</title>

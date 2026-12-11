@@ -27,7 +27,7 @@ export function Timeline({ events, state, dispatch }: {
     </div>
     <input dir="ltr" aria-label={t('position')} aria-valuetext={length ? t('stepOf', { current: currentStep, total }) : t('noEvents')}
       className="scrubber" type="range" min="0" max={end} value={state.index}
-      style={{ background: `linear-gradient(to right, #4d8dff ${range}%, #1e304e ${range}%)` }}
+      style={{ background: `linear-gradient(to right, var(--timeline-progress) ${range}%, var(--scrubber-bg) ${range}%)` }}
       disabled={length < 2} onChange={(event) => dispatch({ type: 'seek', index: Number(event.target.value), length })} />
     <div className="timeline-bottom">
       <div className="transport" role="group" aria-label={t('playback')} dir="ltr">

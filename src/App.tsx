@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Activity, ArrowDown, ArrowUpRight, Braces, ChartNoAxesColumnIncreasing, CircleAlert, Code2, FileCode2, FolderOpen, LayoutGrid, LoaderCircle, Pencil, Play, Plus, RotateCcw, Square, Terminal, Trash2, Upload } from 'lucide-react';
+import { Activity, ArrowDown, ArrowUpRight, Braces, ChartNoAxesColumnIncreasing, CircleAlert, Code2, FileCode2, FileJson, FolderOpen, LayoutGrid, LoaderCircle, Pencil, Play, Plus, RotateCcw, Square, Terminal, Trash2, Upload } from 'lucide-react';
 import { DeleteFileDialog, FileDialog } from './components/FileDialog';
 import { Console, Inspector } from './components/Inspector';
 import { Timeline } from './components/Timeline';
@@ -7,15 +7,19 @@ import { Visualizer } from './components/Visualizer';
 import { ExecutionSource } from './components/ExecutionSource';
 import { StructureVisualizer } from './components/StructureVisualizer';
 import { VisualizerLibrary } from './components/VisualizerLibrary';
+import { SessionDialog } from './components/SessionDialog';
+import type { CodeEditorHandle } from './components/CodeEditor';
 import { limits, type RunStatus } from './domain/events';
 import { createReplay, initialTimeline, playbackDelay, timelineReducer } from './domain/replay';
 import { structureKind } from './domain/structures';
 import { examples, type Example } from './examples';
 import { startRun, type RunResult } from './runtime/runner';
 import { LanguagePicker, useLanguage } from './i18n/Language';
+import { ThemeToggle } from './theme/Theme';
 import { useWorkspace } from './storage/useWorkspace';
 import type { WorkFile } from './storage/files';
 import { readPythonFiles } from './storage/importPython';
+import { serializeSession, type Session } from './storage/session';
 
 const CodeEditor = lazy(() => import('./components/CodeEditor').then((module) => ({ default: module.CodeEditor })));
 
@@ -23,7 +27,7 @@ const initialRun: RunResult = { status: 'idle', events: [] };
 const reasons = { events: 'eventsLimit', output: 'outputLimit', payload: 'payloadLimit' } as const;
 export default function App() {
   const { t, number } = useLanguage();
-  const { activeFile, files, loading, storageError, pendingWrites, upsert, openExample, importFiles, removeFile } = useWorkspace();
+  const { activeFile, files, loading, storageError, pendingWrites, upsert, openExample, importFiles, restoreWorkspace, removeFile } = useWorkspace();
   const code = activeFile?.code ?? '';
   const file = activeFile?.name;
   const example = activeFile?.example;
@@ -31,15 +35,20 @@ export default function App() {
   const [runStatus, setRunStatus] = useState<RunStatus>('idle');
   const [fileDialog, setFileDialog] = useState<'create' | 'rename' | 'delete' | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [sessionOpen, setSessionOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importReport, setImportReport] = useState<{ count: number; skipped: string[] }>();
   const [createdFile, setCreatedFile] = useState<string>();
   const [timeline, dispatch] = useReducer(timelineReducer, initialTimeline);
   const cancel = useRef<(() => void) | undefined>(undefined);
+  const editorApi = useRef<CodeEditorHandle | undefined>(undefined);
+  const executing = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
   const libraryButton = useRef<HTMLButtonElement>(null);
+  const sessionButton = useRef<HTMLButtonElement>(null);
   const resultsPanel = useRef<HTMLElement>(null);
   const newFileButton = useRef<HTMLButtonElement>(null);
+  const focusAfterDelete = useRef(false);
   const mounted = useRef(true);
   const busy = runStatus === 'loading' || runStatus === 'running';
   const locked = loading || busy || importing;
@@ -54,6 +63,12 @@ export default function App() {
     mounted.current = true;
     return () => { mounted.current = false; cancel.current?.(); };
   }, []);
+  useEffect(() => { executing.current = busy; }, [busy]);
+  useEffect(() => {
+    if (!focusAfterDelete.current || fileDialog) return;
+    focusAfterDelete.current = false;
+    newFileButton.current?.focus({ preventScroll: true });
+  }, [fileDialog, activeFile]);
   useEffect(() => {
     if (!timeline.playing) return;
     const timer = window.setTimeout(() => dispatch({ type: 'tick', length: result.events.length }),
@@ -62,9 +77,12 @@ export default function App() {
   }, [timeline.playing, timeline.index, timeline.speed, timeline.pace, result.events]);
 
   const run = useCallback(() => {
-    if (locked || !file) return;
+    if (locked || executing.current || !file) return;
+    const source = editorApi.current?.readCode() ?? code;
+    executing.current = true;
+    if (activeFile && source !== code) upsert({ ...activeFile, code: source });
     dispatch({ type: 'pause' });
-    cancel.current = startRun(code, file, (next) => {
+    cancel.current = startRun(source, file, (next) => {
       if (!mounted.current) return;
       setRunStatus(next.status);
       if (next.status === 'loading' || next.status === 'running') return;
@@ -81,7 +99,7 @@ export default function App() {
   }
 
   function changeCode(next: string) {
-    if (locked || !activeFile) return;
+    if (locked || executing.current || !activeFile) return;
     upsert({ ...activeFile, code: next });
     clearResults();
   }
@@ -104,6 +122,42 @@ export default function App() {
   function closeLibrary() {
     setLibraryOpen(false);
     requestAnimationFrame(() => libraryButton.current?.focus({ preventScroll: true }));
+  }
+
+  function closeSession() {
+    setSessionOpen(false);
+    requestAnimationFrame(() => sessionButton.current?.focus({ preventScroll: true }));
+  }
+
+  function exportSession() {
+    const workspace = { files, active: activeFile?.id ?? null };
+    return serializeSession(workspace, activeFile && result.events.length
+      ? { fileId: activeFile.id, result, timeline }
+      : undefined);
+  }
+
+  async function importSession(session: Session) {
+    if (!(await restoreWorkspace(session.workspace))) return false;
+    setCreatedFile(undefined);
+    setImportReport(undefined);
+    dispatch({ type: 'reset' });
+    if (!session.execution) {
+      setResult(initialRun);
+      setRunStatus('idle');
+      return true;
+    }
+    const execution = session.execution;
+    const restored: RunResult = {
+      status: execution.status,
+      events: execution.events,
+      ...(execution.problem && { problem: execution.problem }),
+    };
+    setResult(restored);
+    setRunStatus(execution.status);
+    dispatch({ type: 'speed', speed: execution.timeline.speed });
+    if (execution.timeline.pace === 'recorded') dispatch({ type: 'recorded' });
+    dispatch({ type: 'seek', index: execution.timeline.index, length: execution.events.length });
+    return true;
   }
 
   function commitFileName(name: string) {
@@ -141,9 +195,9 @@ export default function App() {
     if (!activeFile || !(await removeFile(activeFile))) return false;
     setCreatedFile(undefined);
     clearResults();
+    // Restore focus only after the modal has unmounted and released its focus trap.
+    focusAfterDelete.current = true;
     setFileDialog(null);
-    // The delete button can disappear when the last file is removed.
-    requestAnimationFrame(() => newFileButton.current?.focus({ preventScroll: true }));
     return true;
   }
 
@@ -164,6 +218,7 @@ export default function App() {
         <span className="header-label">{t('lab')}</span>
         <span className="local"><span className="signal" /> {t('local')}</span>
         <LanguagePicker />
+        <ThemeToggle />
       </div>
     </header>
     <main>
@@ -196,6 +251,10 @@ export default function App() {
             <button ref={libraryButton} className="new-file library-button" disabled={locked}
               onClick={() => setLibraryOpen(true)} aria-haspopup="dialog">
               <LayoutGrid size={15} />{t('visualizerLibrary')}
+            </button>
+            <button ref={sessionButton} className="new-file session-button" disabled={locked || pendingWrites > 0}
+              onClick={() => setSessionOpen(true)} aria-haspopup="dialog">
+              <FileJson size={15} />{t('session')}
             </button>
             <button className="new-file import-button" disabled={locked} onClick={() => picker.current?.click()}>
               <Upload size={15} />{t(importing ? 'importingFiles' : 'importFiles')}
@@ -243,7 +302,7 @@ export default function App() {
           </div>}
           <Suspense fallback={<div className="editor-loading" role="status">{t('loadingEditor')}</div>}>
             {!loading && activeFile && <CodeEditor key={activeFile.id} code={code} source={source} locked={busy || importing} onChange={changeCode} onRun={run}
-              focusOnOpen={createdFile === activeFile.id} />}
+              handle={editorApi} focusOnOpen={createdFile === activeFile.id} />}
             {!loading && !activeFile && <p className="empty-editor">{t('emptyEditor')}</p>}
           </Suspense>
         </section>
@@ -282,6 +341,8 @@ export default function App() {
         chooseExample(next);
         closeLibrary();
       }} />}
+      {sessionOpen && <SessionDialog fileCount={files.length} eventCount={result.events.length}
+        onExport={exportSession} onImport={importSession} onClose={closeSession} />}
       <footer>
         <span>ORIGAMI</span>
         <a href={import.meta.env.BASE_URL + 'runtime.html'}>{t('about')} <ArrowUpRight size={13} /></a>

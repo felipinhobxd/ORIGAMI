@@ -79,6 +79,15 @@ export function addFiles(db: IDBDatabase, files: WorkFile[], active: string) {
   return transactionDone(transaction);
 }
 
+export function replaceWorkspace(db: IDBDatabase, workspace: Workspace) {
+  const transaction = db.transaction([filesStore, preferencesStore], 'readwrite');
+  const store = transaction.objectStore(filesStore);
+  store.clear();
+  for (const file of workspace.files) store.put(file);
+  transaction.objectStore(preferencesStore).put(workspace.active, 'active');
+  return transactionDone(transaction);
+}
+
 export function deleteFile(db: IDBDatabase, id: string, fallback: string | null) {
   const transaction = db.transaction([filesStore, preferencesStore], 'readwrite');
   transaction.objectStore(filesStore).delete(id);

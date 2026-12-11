@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { basicSetup } from 'codemirror';
 import { python } from '@codemirror/lang-python';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
@@ -50,32 +50,43 @@ const currentLine = StateField.define<DecorationSet>({
 });
 
 const colors = HighlightStyle.define([
-  { tag: [tags.keyword, tags.controlKeyword], color: '#8eb6ff', fontWeight: '600' },
-  { tag: [tags.number, tags.bool], color: '#e8ba87' },
-  { tag: tags.string, color: '#a6d7f3' },
-  { tag: tags.comment, color: '#8497b7', fontStyle: 'italic' },
-  { tag: [tags.function(tags.variableName), tags.definition(tags.variableName)], color: '#bed7ff' },
-  { tag: tags.operator, color: '#90a9cc' },
+  { tag: [tags.keyword, tags.controlKeyword], color: 'var(--syntax-keyword)', fontWeight: '600' },
+  { tag: [tags.number, tags.bool], color: 'var(--syntax-number)' },
+  { tag: tags.string, color: 'var(--syntax-string)' },
+  { tag: tags.comment, color: 'var(--syntax-comment)', fontStyle: 'italic' },
+  { tag: [tags.function(tags.variableName), tags.definition(tags.variableName)], color: 'var(--syntax-function)' },
+  { tag: tags.operator, color: 'var(--syntax-operator)' },
 ]);
 
 const editorTheme = EditorView.theme({
-  '&': { height: '100%', fontSize: '14px', color: '#d9e6fa', background: '#0a1223' },
+  '&': { height: '100%', fontSize: '14px', color: 'var(--editor-text)', background: 'var(--panel)', colorScheme: 'inherit' },
   '.cm-content, .cm-gutters': { fontFamily: 'var(--mono)', lineHeight: '1.85' },
   '.cm-content': { padding: '15px 12px 18px 2px' },
-  '.cm-gutters': { border: 0, background: '#0a1223', color: '#8092ae', paddingRight: '8px' },
+  '.cm-gutters': { border: 0, background: 'var(--panel)', color: 'var(--gutter-text)', paddingRight: '8px' },
   '.cm-lineNumbers .cm-gutterElement': { minWidth: '29px' },
-  '.cm-activeLine, .cm-activeLineGutter': { background: '#111e33' },
-  '.cm-line.trace-line': { background: '#142d53', boxShadow: 'inset 2px 0 #60a5fa' },
-  '.trace-instruction': { background: '#244477', textDecoration: 'underline', textDecorationColor: '#8ebcff', textUnderlineOffset: '3px' },
-  '&.cm-focused': { outline: '1px solid #60a5fa', outlineOffset: '-2px' },
+  '.cm-activeLine, .cm-activeLineGutter': { background: 'var(--active-line)' },
+  '.cm-cursor': { borderLeftColor: 'var(--editor-text)' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { background: 'var(--selection)' },
+  '.cm-scroller:focus-visible': { outline: '2px solid var(--blue)', outlineOffset: '-2px' },
+  '.cm-panels': { background: 'var(--panel-head)', color: 'var(--editor-text)' },
+  '.cm-panels input': { background: 'var(--editor-bg)', color: 'var(--editor-text)', borderColor: 'var(--input-edge)' },
+  '.cm-panels button': { background: 'var(--button-bg)', color: 'var(--editor-text)', borderColor: 'var(--button-edge)' },
+  '.cm-tooltip': { background: 'var(--dialog-bg)', color: 'var(--editor-text)', borderColor: 'var(--input-edge)' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { background: 'var(--selected-bg)', color: 'var(--editor-text)' },
+  '.cm-line.trace-line': { background: 'var(--trace-line)', boxShadow: 'inset 2px 0 var(--blue)' },
+  '.trace-instruction': { background: 'var(--trace-instruction)', textDecoration: 'underline', textDecorationColor: 'var(--trace-underline)', textUnderlineOffset: '3px' },
+  '&.cm-focused': { outline: '1px solid var(--blue)', outlineOffset: '-2px' },
 }, { dark: true });
 
+export type CodeEditorHandle = { readCode: () => string };
+
 export function CodeEditor({
-  code, source, locked, focusOnOpen = false, readOnly = false, revealSource = false, label, onChange, onRun,
+  code, source, locked, focusOnOpen = false, readOnly = false, revealSource = false, label, onChange, onRun, handle,
 }: {
   code: string; source?: TraceSource; locked: boolean; focusOnOpen?: boolean;
   readOnly?: boolean; revealSource?: boolean; label?: string;
   onChange?: (code: string) => void; onRun?: () => void;
+  handle?: RefObject<CodeEditorHandle | undefined>;
 }) {
   const { t } = useLanguage();
   const target = useRef<HTMLDivElement>(null);
@@ -85,6 +96,8 @@ export function CodeEditor({
   const callbacks = useRef({ onChange, onRun });
   const initialCode = useRef(code);
   const initialFocus = useRef(focusOnOpen);
+  const changeFrame = useRef<number | undefined>(undefined);
+  const emitted = useRef(new Set<string>());
 
   useEffect(() => { callbacks.current = { onChange, onRun }; }, [onChange, onRun]);
   useEffect(() => {
@@ -97,16 +110,28 @@ export function CodeEditor({
         language.current.of([]),
         Prec.high(keymap.of([{ key: 'Mod-Enter', run: () => { callbacks.current.onRun?.(); return true; } }])),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged && !update.transactions.some((tr) => tr.annotation(Transaction.userEvent) === 'origami.replace')) {
-            callbacks.current.onChange?.(update.state.doc.toString());
-          }
+          if (!update.docChanged || update.transactions.some((tr) => tr.annotation(Transaction.userEvent) === 'origami.replace')) return;
+          if (changeFrame.current !== undefined) cancelAnimationFrame(changeFrame.current);
+          changeFrame.current = requestAnimationFrame(() => {
+            changeFrame.current = undefined;
+            const next = editor.state.doc.toString();
+            emitted.current.add(next);
+            callbacks.current.onChange?.(next);
+          });
         }),
       ],
     });
     view.current = editor;
+    const api = { readCode: () => editor.state.doc.toString() };
+    if (handle) handle.current = api;
     if (initialFocus.current) editor.focus();
-    return () => { editor.destroy(); view.current = null; };
-  }, []);
+    return () => {
+      if (changeFrame.current !== undefined) cancelAnimationFrame(changeFrame.current);
+      if (handle?.current === api) handle.current = undefined;
+      editor.destroy();
+      view.current = null;
+    };
+  }, [handle]);
 
   useEffect(() => {
     view.current?.dispatch({ effects: language.current.reconfigure([
@@ -116,8 +141,31 @@ export function CodeEditor({
   }, [t, label]);
 
   useEffect(() => {
+    const scroller = view.current?.scrollDOM;
+    if (!scroller) return;
+    if (locked || readOnly) {
+      scroller.tabIndex = 0;
+      scroller.setAttribute('role', 'group');
+      scroller.setAttribute('aria-label', label ?? t('pythonCode'));
+    } else {
+      scroller.removeAttribute('tabindex');
+      scroller.removeAttribute('role');
+      scroller.removeAttribute('aria-label');
+    }
+  }, [locked, readOnly, label, t]);
+
+  useEffect(() => {
     const editor = view.current;
-    if (!editor || code === editor.state.doc.toString()) return;
+    if (!editor) return;
+    if (code === editor.state.doc.toString()) {
+      emitted.current.delete(code);
+      return;
+    }
+    // A parent update caused by an older editor notification must not revert a newer edit.
+    if (emitted.current.delete(code)) return;
+    if (changeFrame.current !== undefined) cancelAnimationFrame(changeFrame.current);
+    changeFrame.current = undefined;
+    emitted.current.clear();
     editor.dispatch({
       changes: { from: 0, to: editor.state.doc.length, insert: code },
       annotations: Transaction.userEvent.of('origami.replace'),

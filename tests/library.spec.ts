@@ -9,14 +9,14 @@ test('opens the visualizer library on mobile and runs a selected example only on
   await library.click();
   const dialog = page.getByRole('dialog', { name: 'Visualizer Library' });
   for (const name of ['Array', 'Stack', 'Queue', 'Linked List', 'Call stack']) {
-    await expect(dialog.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: new RegExp(`^${name}\\b`) })).toBeVisible();
   }
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(library).toBeFocused();
 
   await library.click();
-  await dialog.getByRole('button', { name: 'Linked List', exact: true }).click();
+  await dialog.getByRole('button', { name: /^Linked List\b/ }).click();
   await expect(source).toContainText('LinkedList("playlist")');
   await expect(page.getByRole('heading', { name: 'Execution results' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Run', exact: true }).click();

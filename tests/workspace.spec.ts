@@ -2,17 +2,25 @@ import { expect, test, type Page } from '@playwright/test';
 import { limits, type TraceEvent } from '../src/domain/events';
 
 declare global {
-  interface Window { workerTrace: TraceEvent[]; workerCount: number }
+  interface Window { workerTrace: TraceEvent[]; workerCount: number; workerRequests: Array<{ type: string; code?: string }> }
 }
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.workerTrace = [];
     window.workerCount = 0;
+    window.workerRequests = [];
     window.Worker = class extends Worker {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
         window.workerCount++;
+        const post = this.postMessage.bind(this);
+        this.postMessage = (message: unknown) => {
+          if (typeof message === 'object' && message !== null && 'type' in message) {
+            window.workerRequests.push(message as { type: string; code?: string });
+          }
+          post(message);
+        };
         this.addEventListener('message', ({ data }) => {
           if (data.type === 'trace.batch') window.workerTrace.push(...data.events);
         });
@@ -24,9 +32,15 @@ test.beforeEach(async ({ page }) => {
 
 async function edit(page: Page, source: string) {
   const editor = page.getByRole('textbox', { name: 'Python code' });
-  await editor.fill(source);
+  await editor.focus();
+  await editor.press('Control+A');
+  await page.keyboard.insertText(source);
+  await expect(editor).toContainText(source.split('\n').at(-1)!);
 }
-const run = (page: Page) => page.getByRole('button', { name: 'Run', exact: true }).click();
+const run = async (page: Page) => {
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.locator('.run-state')).toHaveText(/Loading Pyodide|Running Python/);
+};
 const status = (page: Page, label: string) => expect(page.locator('.run-state')).toHaveText(label);
 const trace = (page: Page) => page.evaluate(() => window.workerTrace);
 
@@ -120,6 +134,9 @@ test('edita a entrada, separa stdout/stderr e reinicializa o interpretador', asy
   await edit(page, 'import sys\nprint("normal")\nprint("aviso", file=sys.stderr)\nprint("values" in globals())');
   await run(page);
   await status(page, 'Run complete');
+  expect(await page.evaluate(() => window.workerRequests.at(-1)?.code)).toBe('import sys\nprint("normal")\nprint("aviso", file=sys.stderr)\nprint("values" in globals())');
+  const events = await trace(page);
+  await expect(page.getByRole('slider')).toHaveValue(String(events.at(-1)!.seq));
   await expect(page.locator('.console pre').first()).toHaveText(/normal\s+False/);
   await expect(page.locator('.console pre').last()).toHaveText('aviso');
   await page.getByRole('button', { name: 'Restore example' }).click();
@@ -132,9 +149,10 @@ test('exibe erros com a localização do programa e o trace da exceção', async
   await status(page, 'Run failed');
   await expect(page.getByRole('alert')).toContainText('SyntaxError');
   await expect(page.getByRole('alert')).toContainText('bubble_sort.py:1');
-  await page.screenshot({ path: test.info().outputPath('erro-de-sintaxe.png'), fullPage: true });
   await edit(page, 'def broken():\n    return 1 / 0\nbroken()');
   await run(page);
+  await expect(page.locator('.run-state')).toHaveText(/Run complete|Run failed/);
+  expect(await page.evaluate(() => window.workerRequests.at(-1)?.code)).toBe('def broken():\n    return 1 / 0\nbroken()');
   await status(page, 'Run failed');
   await expect(page.getByRole('alert')).toContainText('ZeroDivisionError');
   await expect(page.getByRole('alert')).toContainText('bubble_sort.py:2');

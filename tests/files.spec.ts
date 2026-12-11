@@ -17,6 +17,21 @@ test('imports UTF-8 Python files, keeps existing names intact, and saves edits a
   await expect(page.getByRole('button', { name: 'bubble_sort_2.py' })).toHaveAttribute('aria-current', 'true');
   await expect(page.getByRole('heading', { name: 'Execution results' })).toHaveCount(0);
   await editor.fill('print("saved draft")');
+  await expect.poll(() => page.evaluate(async () => {
+    const result = <T>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('origami-workspace');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const active = await result(db.transaction('preferences').objectStore('preferences').get('active')) as string;
+    const file = await result(db.transaction('files').objectStore('files').get(active)) as { code?: string };
+    db.close();
+    return file?.code;
+  })).toBe('print("saved draft")');
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible();
   await page.reload();
   await expect(editor).toHaveText('print("saved draft")');
