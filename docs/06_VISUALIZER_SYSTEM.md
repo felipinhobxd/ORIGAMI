@@ -30,9 +30,39 @@ Mostra índices, valores e alterações. `algorithm.compare` destaca os elemento
 
 Representa chamadas e retornos. Cada frame tem função, origem e argumentos/locais serializáveis quando disponíveis. Não deve fingir conhecer frames que o runtime não registrou.
 
-### 4. Stack / Queue
+### 4. Stack, Queue e Linked List
 
-Consome `stack.push`, `stack.pop`, `queue.enqueue` e `queue.dequeue`. Deve explicar que ações visuais vêm da API semântica `origami`.
+As representações vêm das classes instrumentadas do módulo `origami`. A pilha aparece na vertical com TOP no último elemento inserido. A fila mostra FRONT e REAR em ordem FIFO. A lista mostra HEAD, nós identificados por ID, setas obtidas dos ponteiros capturados e NULL ao final.
+
+No replay, o visualizador usa o snapshot da operação mais recente selecionada pela timeline. A inserção destaca o novo elemento, a remoção mostra o elemento retirado e as consultas destacam os IDs examinados. A lista também exibe cada ligação alterada. Valores duplicados continuam como elementos distintos. Eventos genéricos conservam o último estado observado e atualizam os locais quando há um novo snapshot.
+
+```python
+from origami import Stack, Queue, LinkedList
+
+stack = Stack("history")
+stack.push("Home")
+assert stack.peek() == "Home"
+assert stack.size() == 1
+assert stack.pop() == "Home"
+assert stack.is_empty()
+
+queue = Queue("tickets")
+queue.enqueue("A")
+assert queue.peek() == "A"
+assert queue.size() == 1
+assert queue.dequeue() == "A"
+assert queue.is_empty()
+
+chain = LinkedList("playlist")
+chain.append("B")
+chain.prepend("A")
+chain.insert(1, "B")
+assert chain.search("B") == 1
+assert chain.delete("B")
+assert chain.traverse() == ["A", "B"]
+```
+
+`insert(index, value)` aceita índices de zero até o tamanho, inclusive. `delete(value)` remove a primeira ocorrência e retorna um booleano. `search(value)` retorna o índice da primeira ocorrência ou `-1`. `traverse()` retorna uma nova lista Python. `pop`, `dequeue` e `peek` em uma estrutura vazia geram `IndexError`, assim como um índice inválido. Todas as estruturas suportam até 24 elementos. Valores aceitos são `None`, booleanos, números finitos representáveis e strings de até 192 bytes na codificação JSON usada pelo trace.
 
 ## Próximos visualizadores
 
@@ -63,8 +93,9 @@ Para facilitar a experiência, `origami` pode oferecer helpers para mutação in
 - Pause interrompe playback, não necessariamente uma execução Python que já terminou.
 - Step anterior/próximo muda o índice em uma unidade de evento.
 - Scrub seleciona diretamente índice/tempo.
-- Velocidades afetam apenas o relógio de playback.
+- A reprodução usa as diferenças entre os timestamps registrados e aplica a velocidade escolhida. A navegação manual escolhe um evento imediatamente.
 - Ao selecionar evento, atualizar código, inspector e visualizador de maneira coordenada.
+- O replay apresenta uma cópia de leitura do código executado ao lado do visualizador em desktop. A cópia acompanha o trecho ativo com rolagem interna. O editor principal e a página preservam sua posição. No celular, os painéis aparecem em sequência.
 
 ## Performance
 

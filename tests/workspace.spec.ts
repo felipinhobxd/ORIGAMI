@@ -33,7 +33,7 @@ const trace = (page: Page) => page.evaluate(() => window.workerTrace);
 test('shows a progress bar and keeps the page and editor scroll positions during run and replay', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 600 });
   await edit(page, ['print("start")', ...Array(100).fill('# long file'), 'print("finish")'].join('\n'));
-  const scroller = page.locator('.cm-scroller');
+  const scroller = page.locator('.editor .cm-scroller');
   const scrollState = () => scroller.evaluate((element) => ({ top: window.scrollY, editor: element.scrollTop }));
   await scroller.evaluate((element) => { window.scrollTo(0, 100); element.scrollTop = 0; });
   const original = await scrollState();
@@ -97,7 +97,7 @@ test('Bubble Sort gera comparações e trocas coerentes e a timeline nunca refaz
   await expect(slider).toHaveValue(String(swap.seq));
   await page.getByRole('button', { name: 'Go to start' }).click();
   await expect(slider).toHaveValue('0');
-  await page.getByRole('combobox', { name: 'Speed' }).selectOption('4');
+  await page.getByRole('combobox', { name: 'Speed' }).selectOption('0.01');
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Pause' }).click();

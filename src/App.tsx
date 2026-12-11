@@ -4,8 +4,11 @@ import { DeleteFileDialog, FileDialog } from './components/FileDialog';
 import { Console, Inspector } from './components/Inspector';
 import { Timeline } from './components/Timeline';
 import { Visualizer } from './components/Visualizer';
+import { ExecutionSource } from './components/ExecutionSource';
+import { StructureVisualizer } from './components/StructureVisualizer';
 import { limits, type RunStatus } from './domain/events';
-import { createReplay, initialTimeline, timelineReducer } from './domain/replay';
+import { createReplay, initialTimeline, playbackDelay, timelineReducer } from './domain/replay';
+import { structureKind } from './domain/structures';
 import { examples, type Example } from './examples';
 import { startRun, type RunResult } from './runtime/runner';
 import { LanguagePicker, useLanguage } from './i18n/Language';
@@ -50,9 +53,10 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (!timeline.playing) return;
-    const timer = window.setInterval(() => dispatch({ type: 'tick', length: result.events.length }), 310 / timeline.speed);
-    return () => window.clearInterval(timer);
-  }, [timeline.playing, timeline.speed, result.events.length]);
+    const timer = window.setTimeout(() => dispatch({ type: 'tick', length: result.events.length }),
+      playbackDelay(result.events, timeline.index, timeline.speed));
+    return () => window.clearTimeout(timer);
+  }, [timeline.playing, timeline.index, timeline.speed, result.events]);
 
   const run = useCallback(() => {
     if (locked || !file) return;
@@ -127,8 +131,8 @@ export default function App() {
     return true;
   }
 
-  const line = event?.source?.line ?? (event === terminal && terminal?.type === 'execution.completed'
-    ? result.events.at(-2)?.source?.line : undefined);
+  const source = event?.source ?? (event === terminal && terminal?.type === 'execution.completed'
+    ? result.events.at(-2)?.source : undefined);
   const issue = result.problem
     ? t(result.problem, { limit: number.format(limits.codeBytes) })
     : terminal?.type === 'execution.failed'
@@ -224,7 +228,7 @@ export default function App() {
             }}>{t('viewResults')} <ArrowDown size={13} /></button>}
           </div>}
           <Suspense fallback={<div className="editor-loading" role="status">{t('loadingEditor')}</div>}>
-            {!loading && activeFile && <CodeEditor key={activeFile.id} code={code} line={line} locked={busy || importing} onChange={changeCode} onRun={run}
+            {!loading && activeFile && <CodeEditor key={activeFile.id} code={code} source={source} locked={busy || importing} onChange={changeCode} onRun={run}
               focusOnOpen={createdFile === activeFile.id} />}
             {!loading && !activeFile && <p className="empty-editor">{t('emptyEditor')}</p>}
           </Suspense>
@@ -235,14 +239,19 @@ export default function App() {
         {issue && <div className="notice" role="alert"><CircleAlert size={17} /><span>{issue}
           {terminal?.source && <> · <bdi><code>{terminal.source.file}:{terminal.source.line}</code></bdi></>}</span></div>}
         <div className="results-grid">
-          <Timeline events={result.events} state={timeline} dispatch={dispatch} />
+          <ExecutionSource code={code} source={source} events={result.events}
+            onSeek={(index) => dispatch({ type: 'seek', index, length: result.events.length })} />
           <section className="panel stage" aria-labelledby="stage-heading">
             <div className="panel-head">
               <span className="panel-title"><ChartNoAxesColumnIncreasing /><h2 id="stage-heading">{t('visualization')}</h2></span>
-              {(state.array || state.scope.length > 1) && <span className="panel-tag">{t(state.array ? 'arrayState' : 'stack')}</span>}
+              {state.structure && <span className="panel-tag">{t(structureKind(state.structure.type))}</span>}
+              {!state.structure && (state.array || state.scope.length > 1) && <span className="panel-tag">{t(state.array ? 'arrayState' : 'callStack')}</span>}
             </div>
-            <Visualizer state={state} event={event} recursive={!state.array && (example === 'factorial' || state.scope.length > 1)} />
+            {state.structure
+              ? <StructureVisualizer observed={state.structure} current={event} />
+              : <Visualizer state={state} event={event} recursive={!state.array && (example === 'factorial' || state.scope.length > 1)} />}
           </section>
+          <Timeline events={result.events} state={timeline} dispatch={dispatch} />
           <Inspector state={state} event={event} />
           <section className="panel console" aria-labelledby="console-heading">
             <div className="panel-head">

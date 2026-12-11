@@ -75,6 +75,18 @@ O exemplo é ilustrativo. O contrato TypeScript real deve ser a fonte de verdade
 
 Não emitir todos os tipos em todas as execuções. Visualizadores devem declarar os tipos que suportam.
 
+### Estruturas instrumentadas
+
+- `stack.create`, `stack.push`, `stack.pop`, `stack.peek`, `stack.size` e `stack.is_empty`.
+- `queue.create`, `queue.enqueue`, `queue.dequeue`, `queue.peek`, `queue.size` e `queue.is_empty`.
+- `linked_list.create`, `linked_list.append`, `linked_list.prepend`, `linked_list.insert`, `linked_list.delete`, `linked_list.search` e `linked_list.traverse`.
+
+Cada evento encapsula `collectionId` estável durante o run, `label`, `status`, `items` na ordem da estrutura após a operação, `affected` com IDs tocados ou examinados, os locais observados e, quando houver, `argument`, `index`, `result` ou o item `removed` com a posição anterior. Os IDs não dependem do valor. Uma consulta ou tentativa inválida registra o estado observado e seu resultado ou motivo.
+
+Na lista, cada item inclui o ID real do próximo nó ou `null`. `changes` registra mudanças de alvo como `{from, before, after}`. Um `from` nulo representa HEAD. O validador verifica que a cadeia termina em `null`, que seus IDs são únicos e que os novos alvos correspondem ao estado registrado.
+
+Quando o CPython informa posições, `source.range` inclui `column`, `endLine` e `endColumn`. As colunas são offsets UTF-8 baseados em zero e o fim é exclusivo. Sem uma posição confiável, o evento conserva apenas a linha. [Python data model](https://docs.python.org/3.14/reference/datamodel.html#codeobject.co_positions)
+
 ## Regras de integridade
 
 1. `seq` sempre crescente.

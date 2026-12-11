@@ -1,7 +1,7 @@
 import { Braces, Layers3, ScanLine } from 'lucide-react';
 import type { TraceEvent } from '../domain/events';
 import type { ReplayState } from '../domain/replay';
-import { eventLabels } from '../i18n/catalog';
+import { eventLabel } from '../i18n/catalog';
 import { useLanguage } from '../i18n/Language';
 import { formatValue } from './Visualizer';
 
@@ -16,7 +16,7 @@ export function Inspector({ state, event }: { state: ReplayState; event?: TraceE
       <section className="inspect-section">
         <h3>{t('event')}</h3>
         {event ? <div className="event-detail">
-          <strong>{t(eventLabels[event.type])}</strong>
+          <strong>{eventLabel(event, t)}</strong>
           <code dir="ltr">{event.type}</code>
           {event.source && <code dir="ltr">{event.source.file}:{event.source.line}</code>}
           {event.type === 'algorithm.compare' && <code dir="ltr">{event.payload.operands.join(' > ')} → {event.payload.greater ? 'True' : 'False'}</code>}
@@ -38,7 +38,7 @@ export function Inspector({ state, event }: { state: ReplayState; event?: TraceE
         {state.omitted && <p className="subtle">{t('partial')}</p>}
       </section>
       <section className="inspect-section">
-        <h3>{t('stack')}</h3>
+        <h3>{t('callStack')}</h3>
         {state.scope.length ? <ol className="frames">
           {state.scope.map((name, index) => <li key={index}><Layers3 size={13} /><code dir="ltr">{name}</code></li>)}
         </ol> : <div className="inspect-empty"><Layers3 /> {t('noCalls')}</div>}

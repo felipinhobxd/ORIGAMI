@@ -4,6 +4,7 @@ import json
 import math
 import sys
 import time
+from functools import lru_cache
 from types import ModuleType
 
 _config = json.loads(origami_config)
@@ -47,6 +48,9 @@ def describe(value, budget, depth=0, seen=()):
                 budget[0] -= cost
                 return value
         return {"kind": "truncated"}
+    captured = structured_values(value)
+    if captured is not None:
+        value, kind = captured, list
     if kind not in (list, tuple, dict):
         return {"kind": "unsupported"}
     if id(value) in seen:
@@ -90,6 +94,27 @@ def user_frame(frame):
     return None
 
 
+@lru_cache(maxsize=64)
+def source_positions(code):
+    return tuple(code.co_positions())
+
+
+def source_at(frame):
+    line = frame.f_lineno
+    location = {"file": _file, "line": line}
+    # Pyodide's CPython uses two-byte code units. f_lasti is a byte offset,
+    # while co_positions includes one entry per code unit, including caches.
+    offset = frame.f_lasti // 2
+    positions = source_positions(frame.f_code)
+    if 0 <= offset < len(positions):
+        start, end, column, end_column = positions[offset]
+        if start == line and None not in (end, column, end_column) and (
+            end > line or (end == line and end_column > column)
+        ):
+            location["range"] = {"column": column, "endLine": end, "endColumn": end_column}
+    return location
+
+
 def emit(kind, payload, frame=None, location=None, terminal=False):
     global _seq
     if not terminal and (_stop_reason or _seq >= _config["maxEvents"]):
@@ -101,7 +126,7 @@ def emit(kind, payload, frame=None, location=None, terminal=False):
     }
     if frame is not None:
         if frame.f_lineno > 0:
-            event["source"] = {"file": _file, "line": frame.f_lineno}
+            event["source"] = source_at(frame)
         names = []
         for _ in range(_limits["scopes"]):
             if frame is None or frame.f_code.co_filename != _file:
@@ -210,9 +235,13 @@ class Output(io.TextIOBase):
         return len(text)
 
 
+exec(compile(origami_structures, "<origami structures>", "exec"))
 api = ModuleType("origami")
 api.compare = compare
 api.swap = swap
+api.Stack = Stack
+api.Queue = Queue
+api.LinkedList = LinkedList
 sys.modules["origami"] = api
 old_stdout, old_stderr = sys.stdout, sys.stderr
 status, details, location = "completed", {}, None

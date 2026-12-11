@@ -1,6 +1,7 @@
 import type { PyodideInterface } from 'pyodide';
 import { bytes, clipText, limits } from '../domain/events';
 import instrumentation from './instrumentation.py?raw';
+import structures from './structures.py?raw';
 import { requestSchema, type Response } from './protocol';
 
 const port = self as unknown as {
@@ -47,6 +48,7 @@ port.onmessage = async ({ data }) => {
     });
     runtime.globals.set('origami_config', JSON.stringify({ ...request, limits, code: undefined }));
     runtime.globals.set('origami_code', request.code);
+    runtime.globals.set('origami_structures', structures);
     try {
       runtime.runPython(instrumentation);
     } finally {

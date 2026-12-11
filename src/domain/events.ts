@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { pythonFileNamePattern } from './fileName';
+import { structureCapacity, structureEvents, structureState, structureValueBytes, validStructure } from './structures';
 
 export const limits = {
   codeBytes: 16_384, startupMs: 30_000, timeoutMs: 2500,
   events: 2200, eventBytes: 12_288, batchEvents: 16, batchBytes: 65_536,
   outputBytes: 8192, depth: 3, items: 24, snapshotBytes: 4096, scopes: 12,
+  structureCapacity, structureValueBytes,
 } as const;
 
 export type Value = null | boolean | number | string | Value[] |
@@ -21,7 +23,12 @@ function valueAt(depth: number): z.ZodType<Value> {
     z.object({ kind: z.literal('dict'), entries: z.array(z.tuple([child, child])).max(limits.items) })]);
 }
 
-const source = z.object({ file: z.string().regex(pythonFileNamePattern), line: z.int().positive() });
+const source = z.object({
+  file: z.string().regex(pythonFileNamePattern),
+  line: z.int().positive(),
+  range: z.object({ column: z.int().nonnegative(), endLine: z.int().positive(), endColumn: z.int().nonnegative() }).optional(),
+}).refine(({ line, range }) => !range || range.endLine > line ||
+  (range.endLine === line && range.endColumn > range.column));
 const location = {
   source: source.optional(),
   scope: z.array(unicodeText(120)).max(limits.scopes),
@@ -61,11 +68,18 @@ const eventSchema = z.discriminatedUnion('type', [
   z.object({ ...envelope, type: z.literal('algorithm.swap'), payload: operation.extend({
     before: pair, after: pair,
   }) }),
+  z.object({ ...envelope, type: z.enum(structureEvents), payload: observation.extend(structureState.shape) })
+    .superRefine(({ type, payload }, context) => {
+      if (!validStructure(type, payload)) {
+        context.addIssue({ code: 'custom', message: 'Invalid structure state or pointer transition.' });
+      }
+    }),
   z.object({ ...envelope, type: z.enum(['output.stdout', 'output.stderr']), payload: z.object({ text: z.string().max(limits.outputBytes) }) }),
   z.object({ ...envelope, type: z.enum(['execution.completed', 'execution.cancelled', 'execution.timed_out']), payload: z.object({}) }),
   z.object({ ...envelope, type: z.literal('execution.truncated'), payload: z.object({ reason: z.enum(['events', 'output', 'payload']) }) }),
   z.object({ ...envelope, type: z.literal('execution.failed'), payload: error }),
-]).superRefine(({ type, payload }, context) => {
+]).superRefine((event, context) => {
+  const { type, payload } = event;
   if (type !== 'algorithm.compare' && type !== 'algorithm.swap') return;
   const { values, leftIndex, rightIndex } = payload;
   const left = values[leftIndex];
@@ -80,6 +94,12 @@ const eventSchema = z.discriminatedUnion('type', [
 });
 
 export type TraceEvent = z.infer<typeof eventSchema>;
+export type TraceSource = z.infer<typeof source>;
+export type StructureEvent = Extract<TraceEvent, { type: typeof structureEvents[number] }>;
+export function isStructureEvent<T extends { type: string; payload: unknown }>(event: T): event is T & StructureEvent {
+  return structureEventTypes.has(event.type);
+}
+const structureEventTypes = new Set<string>(structureEvents);
 export type TerminalEvent = Extract<TraceEvent, { type: `execution.${'completed' | 'cancelled' | 'timed_out' | 'failed' | 'truncated'}` }>;
 export type RunStatus = 'idle' | 'loading' | 'running' | 'completed' | 'failed' | 'timed_out' | 'cancelled' | 'truncated';
 

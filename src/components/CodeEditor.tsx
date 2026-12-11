@@ -7,17 +7,42 @@ import { Decoration, EditorView, keymap, type DecorationSet } from '@codemirror/
 import { tags } from '@lezer/highlight';
 import { editorPhrases } from '../i18n/catalog';
 import { useLanguage } from '../i18n/Language';
+import type { TraceSource } from '../domain/events';
 
-const setLine = StateEffect.define<number | undefined>();
+const setSource = StateEffect.define<TraceSource | undefined>();
+const encoder = new TextEncoder();
+
+function offsetAtByte(text: string, byteColumn: number) {
+  let units = 0;
+  let bytes = 0;
+  for (const character of text) {
+    if (bytes === byteColumn) return units;
+    bytes += encoder.encode(character).length;
+    if (bytes > byteColumn) return;
+    units += character.length;
+  }
+  return bytes === byteColumn ? units : undefined;
+}
+
 const currentLine = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(decorations, transaction) {
     for (const effect of transaction.effects) {
-      if (!effect.is(setLine)) continue;
-      const line = effect.value;
-      return line && line <= transaction.state.doc.lines
-        ? Decoration.set([Decoration.line({ class: 'trace-line' }).range(transaction.state.doc.line(line).from)])
-        : Decoration.none;
+      if (!effect.is(setSource)) continue;
+      const source = effect.value;
+      const doc = transaction.state.doc;
+      if (!source || source.line > doc.lines) return Decoration.none;
+      const line = doc.line(source.line);
+      const marks = [Decoration.line({ class: 'trace-line' }).range(line.from)];
+      if (source.range && source.range.endLine <= doc.lines) {
+        const endLine = doc.line(source.range.endLine);
+        const from = offsetAtByte(line.text, source.range.column);
+        const to = offsetAtByte(endLine.text, source.range.endColumn);
+        if (from !== undefined && to !== undefined && line.from + from < endLine.from + to) {
+          marks.push(Decoration.mark({ class: 'trace-instruction' }).range(line.from + from, endLine.from + to));
+        }
+      }
+      return Decoration.set(marks, true);
     }
     return decorations.map(transaction.changes);
   },
@@ -41,12 +66,16 @@ const editorTheme = EditorView.theme({
   '.cm-lineNumbers .cm-gutterElement': { minWidth: '29px' },
   '.cm-activeLine, .cm-activeLineGutter': { background: '#111e33' },
   '.cm-line.trace-line': { background: '#142d53', boxShadow: 'inset 2px 0 #60a5fa' },
+  '.trace-instruction': { background: '#244477', textDecoration: 'underline', textDecorationColor: '#8ebcff', textUnderlineOffset: '3px' },
   '&.cm-focused': { outline: '1px solid #60a5fa', outlineOffset: '-2px' },
 }, { dark: true });
 
-export function CodeEditor({ code, line, locked, focusOnOpen, onChange, onRun }: {
-  code: string; line?: number; locked: boolean; focusOnOpen: boolean;
-  onChange: (code: string) => void; onRun: () => void;
+export function CodeEditor({
+  code, source, locked, focusOnOpen = false, readOnly = false, revealSource = false, label, onChange, onRun,
+}: {
+  code: string; source?: TraceSource; locked: boolean; focusOnOpen?: boolean;
+  readOnly?: boolean; revealSource?: boolean; label?: string;
+  onChange?: (code: string) => void; onRun?: () => void;
 }) {
   const { t } = useLanguage();
   const target = useRef<HTMLDivElement>(null);
@@ -66,10 +95,10 @@ export function CodeEditor({ code, line, locked, focusOnOpen, onChange, onRun }:
         basicSetup, python(), syntaxHighlighting(colors), editorTheme, currentLine, EditorView.lineWrapping,
         lock.current.of(EditorView.editable.of(true)),
         language.current.of([]),
-        Prec.high(keymap.of([{ key: 'Mod-Enter', run: () => { callbacks.current.onRun(); return true; } }])),
+        Prec.high(keymap.of([{ key: 'Mod-Enter', run: () => { callbacks.current.onRun?.(); return true; } }])),
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !update.transactions.some((tr) => tr.annotation(Transaction.userEvent) === 'origami.replace')) {
-            callbacks.current.onChange(update.state.doc.toString());
+            callbacks.current.onChange?.(update.state.doc.toString());
           }
         }),
       ],
@@ -82,9 +111,9 @@ export function CodeEditor({ code, line, locked, focusOnOpen, onChange, onRun }:
   useEffect(() => {
     view.current?.dispatch({ effects: language.current.reconfigure([
       EditorState.phrases.of(editorPhrases(t)),
-      EditorView.contentAttributes.of({ 'aria-label': t('pythonCode'), spellcheck: 'false' }),
+      EditorView.contentAttributes.of({ 'aria-label': label ?? t('pythonCode'), spellcheck: 'false' }),
     ]) });
-  }, [t]);
+  }, [t, label]);
 
   useEffect(() => {
     const editor = view.current;
@@ -96,12 +125,28 @@ export function CodeEditor({ code, line, locked, focusOnOpen, onChange, onRun }:
   }, [code]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: lock.current.reconfigure(EditorView.editable.of(!locked)) });
-  }, [locked]);
+    view.current?.dispatch({ effects: lock.current.reconfigure([
+      EditorView.editable.of(!locked),
+      EditorState.readOnly.of(readOnly || locked),
+    ]) });
+  }, [locked, readOnly]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: setLine.of(line) });
-  }, [line]);
+    const editor = view.current;
+    if (!editor) return;
+    editor.dispatch({ effects: setSource.of(source) });
+    if (!revealSource || !source || source.line > editor.state.doc.lines) return;
+    editor.requestMeasure({
+      read: (view) => {
+        const block = view.lineBlockAt(view.state.doc.line(source.line).from);
+        const { scrollTop, clientHeight } = view.scrollDOM;
+        if (block.top < scrollTop || block.bottom > scrollTop + clientHeight) {
+          return Math.max(0, block.top - clientHeight / 3);
+        }
+      },
+      write: (offset, view) => { if (offset !== undefined) view.scrollDOM.scrollTop = offset; },
+    });
+  }, [source, revealSource]);
 
   return <div ref={target} className="code-mount" dir="ltr" />;
 }

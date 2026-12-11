@@ -8,7 +8,8 @@ import ru from './messages/ru.json';
 import zh from './messages/zh-CN.json';
 import ja from './messages/ja.json';
 import ar from './messages/ar.json';
-import type { TraceEvent } from '../domain/events';
+import { isStructureEvent, type StructureEvent, type TraceEvent } from '../domain/events';
+import { structureKind } from '../domain/structures';
 
 export type Message = keyof typeof en;
 export const catalogs = {
@@ -33,7 +34,7 @@ export function translator(locale: Locale): Translate {
     (placeholder, name: string) => String(variables?.[name] ?? placeholder));
 }
 
-export const eventLabels = {
+const eventLabels = {
   'execution.started': 'started',
   'execution.completed': 'completed',
   'execution.failed': 'failed',
@@ -48,7 +49,12 @@ export const eventLabels = {
   'algorithm.swap': 'swap',
   'output.stdout': 'stdout',
   'output.stderr': 'stderr',
-} satisfies Record<TraceEvent['type'], Message>;
+} satisfies Record<Exclude<TraceEvent, StructureEvent>['type'], Message>;
+
+export function eventLabel(event: TraceEvent, t: Translate) {
+  if (isStructureEvent(event)) return t(structureKind(event.type)) + ' · ' + event.type.split('.')[1];
+  return t(eventLabels[event.type]);
+}
 
 const editorKeys = [
   'Find', 'Replace', 'all', 'match case', 'regexp', 'by word', 'replace all', 'close',

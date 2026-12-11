@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, FastForward, Pause, Play, Rewind } from 'luc
 import type { Dispatch } from 'react';
 import type { TraceEvent } from '../domain/events';
 import type { TimelineAction, TimelineState } from '../domain/replay';
-import { eventLabels } from '../i18n/catalog';
+import { eventLabel } from '../i18n/catalog';
 import { useLanguage } from '../i18n/Language';
 
 export function Timeline({ events, state, dispatch }: {
@@ -19,7 +19,7 @@ export function Timeline({ events, state, dispatch }: {
     <div className="timeline-top">
       <div>
         <h2 id="timeline-heading">{t('timeline')}</h2>
-        <span className="subtle">{t(current ? eventLabels[current.type] : 'afterRun')}</span>
+        <span className="subtle">{current ? eventLabel(current, t) : t('afterRun')}</span>
       </div>
       <output className="step-counter" aria-label={t('currentStep')} dir="ltr">
         <strong>{currentStep}</strong><span>/</span>{total}
@@ -40,7 +40,7 @@ export function Timeline({ events, state, dispatch }: {
       </div>
       <label className="speed"><span>{t('speed')}</span>
         <select aria-label={t('speed')} value={state.speed} onChange={(event) => dispatch({ type: 'speed', speed: Number(event.target.value) })}>
-          {[0.5, 1, 2, 4].map((speed) => <option key={speed} value={speed}>{number.format(speed)}×</option>)}
+          {[0.01, 0.1, 0.5, 1, 2, 4].map((speed) => <option key={speed} value={speed}>{number.format(speed)}×</option>)}
         </select>
       </label>
     </div>

@@ -103,3 +103,13 @@ Este documento registra decisões iniciais. Novas decisões devem incluir contex
 **Decisão:** importar cópias UTF-8 validadas pelo limite do runtime e atribuir nomes únicos em caso de conflito. A exclusão confirmada atualiza arquivo e seleção em uma transação. O indicador de salvamento acompanha a conclusão das gravações. Durante uma nova execução, o resultado anterior continua visível até a chegada do novo trace.
 
 **Consequências:** arquivos importados ficam disponíveis sem execução automática. Um workspace vazio é preservado após recarregar. O destaque do código acompanha o evento sem rolar o editor. O atalho de resultados rola a página quando acionado.
+
+## ADR-012 — Estruturas instrumentadas e replay de instruções
+
+**Data:** 2026-12-11.
+
+**Contexto:** pilha, fila e lista encadeada precisam ligar operações reais no Python à visualização e ao trecho de código correspondente.
+
+**Decisão:** implementar classes explícitas em `origami` com snapshots pequenos pós-operação e IDs estáveis por execução. A lista usa ponteiros próprios e emite diferenças entre ligações observadas. A timeline lê o trace existente, usa as diferenças de timestamps para reproduzir e reaplica eventos a partir de checkpoints. O painel de código do replay usa as posições UTF-8 fornecidas pelo CPython quando disponíveis.
+
+**Consequências:** estruturas Python comuns continuam disponíveis ao usuário. A visualização semântica usa as classes instrumentadas. A cópia de leitura revela a instrução em rolagem interna, sem deslocar a página ou o editor principal.

@@ -16,6 +16,49 @@ print(bubble_sort(values))
 
 export const examples = {
   bubble: { file: 'bubble_sort.py', code: bubbleSort },
+  stack: {
+    file: 'stack.py',
+    code: `from origami import Stack
+
+history = Stack("history")
+print(history.is_empty())
+history.push("Home")
+history.push("Docs")
+history.push("Docs")
+print(history.peek())
+print(history.pop())
+print(history.size())
+`,
+  },
+  queue: {
+    file: 'queue.py',
+    code: `from origami import Queue
+
+tickets = Queue("tickets")
+print(tickets.is_empty())
+tickets.enqueue("A")
+tickets.enqueue("B")
+tickets.enqueue("A")
+print(tickets.peek())
+print(tickets.dequeue())
+print(tickets.size())
+`,
+  },
+  linked_list: {
+    file: 'linked_list.py',
+    code: `from origami import LinkedList
+
+playlist = LinkedList("playlist")
+playlist.append("Blue")
+playlist.prepend("Intro")
+playlist.append("Blue")
+playlist.insert(1, "Interlude")
+print(playlist.search("Blue"))
+playlist.delete("Blue")
+print(playlist.search("Missing"))
+print(playlist.traverse())
+`,
+  },
   factorial: {
     file: 'factorial.py',
     code: `def factorial(n):

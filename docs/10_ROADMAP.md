@@ -33,9 +33,9 @@
 
 ## Fase 3 — Estruturas de dados
 
-- Pilha e fila via API `origami`.
-- Busca linear/binária.
-- Exemplos didáticos e testes.
+- Pilha, fila e lista encadeada via classes instrumentadas da API `origami`.
+- Exemplos didáticos, testes de replay e sincronização com as instruções executadas.
+- Busca linear/binária como famílias de exemplos adicionais.
 
 **Saída:** visualizadores semânticos reutilizáveis.
 

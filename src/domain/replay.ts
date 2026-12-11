@@ -1,10 +1,11 @@
-import type { TraceEvent, Value } from './events';
+import { isStructureEvent, type StructureEvent, type TraceEvent, type Value } from './events';
 
 export type ReplayState = {
   locals: Record<string, Value>;
   omitted: boolean;
   scope: string[];
   array?: { name: string; values: Value[] };
+  structure?: StructureEvent;
   stdout: string;
   stderr: string;
   comparisons: number;
@@ -17,6 +18,12 @@ const empty: ReplayState = {
 const interval = 40;
 
 function apply(state: ReplayState, event: TraceEvent): ReplayState {
+  if (isStructureEvent(event)) {
+    return {
+      ...state, scope: event.scope, locals: event.payload.locals, omitted: event.payload.omitted,
+      structure: event,
+    };
+  }
   switch (event.type) {
     case 'execution.line':
     case 'execution.call':
@@ -37,6 +44,7 @@ function apply(state: ReplayState, event: TraceEvent): ReplayState {
       return {
         ...state, scope: event.scope, locals: event.payload.locals, omitted: event.payload.omitted,
         array: { name: event.payload.collectionId, values: event.payload.values },
+        structure: undefined,
         comparisons: state.comparisons + Number(event.type === 'algorithm.compare'),
         swaps: state.swaps + Number(event.type === 'algorithm.swap'),
       };
@@ -45,6 +53,11 @@ function apply(state: ReplayState, event: TraceEvent): ReplayState {
     case 'execution.completed': return { ...state, scope: [] };
     default: return state;
   }
+}
+
+export function playbackDelay(events: readonly TraceEvent[], index: number, speed: number) {
+  const next = events[index + 1];
+  return next ? (next.timeMs - events[index].timeMs) / speed : 0;
 }
 
 export function createReplay(events: readonly TraceEvent[]) {

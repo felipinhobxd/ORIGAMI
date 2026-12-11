@@ -15,7 +15,7 @@
 
 ## The lab in action
 
-Run an example and select **View results**. Use the timeline to revisit a comparison, see the list as it looked at that step, and inspect the corresponding line of code, variables, and console output. Playback uses the recorded trace and preserves your scroll position.
+Run an example and select **View results**. Use the timeline to revisit an operation, see the structure as it looked at that step, and inspect the executed instruction alongside the visualization. Playback uses the recorded timestamps and leaves the page and primary editor in place.
 
 ![Bubble Sort replay showing two compared values highlighted, with event details in the inspector](docs/images/replay-desktop.png)
 
@@ -65,8 +65,11 @@ The site opens in English on your first visit. The language picker offers Englis
 | **Quicksort** | Partitioning around a pivot and the recursive calls that follow. |
 | **Factorial** | The call stack as recursion deepens and each function returns. |
 | **Breadth-first search** | The order in which nodes are added to the visited list. |
+| **Stack** | LIFO operations with TOP and distinct IDs for duplicate values. |
+| **Queue** | FIFO operations with FRONT and REAR. |
+| **Linked List** | Insertions, removals, and searches with HEAD, NULL, and the pointer changes recorded by Python. |
 
-Comparison and swap events come from explicit calls to the `origami` API. General trace events record lines, calls, returns, exceptions, and supported variable values.
+Comparison and swap events come from explicit calls to the `origami` API. The module also provides the instrumented `Stack`, `Queue`, and `LinkedList` classes. General trace events record lines, calls, returns, exceptions, and supported variable values. See the [data structure API](docs/06_VISUALIZER_SYSTEM.md#4-stack-queue-e-linked-list) for the method contracts.
 
 ## Development
 
