@@ -2,38 +2,38 @@
   <img src="public/origami.svg" alt="" width="60" height="60">
   <h1>ORIGAMI</h1>
   <p><strong>See code unfold.</strong></p>
-  <p>Um laboratório visual de Python. Execute, pause e inspecione o que mudou a cada passo.</p>
+  <p>A visual Python lab. Run your code, pause the replay, and see what changed at each step.</p>
   <p>
-    <a href="#comece-em-minutos">Começar</a> ·
-    <a href="#o-laboratório-em-ação">Ver as telas</a> ·
-    <a href="#exemplos">Explorar os exemplos</a> ·
-    <a href="docs/START_HERE.md">Ler a documentação</a>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#the-lab-in-action">Screenshots</a> ·
+    <a href="#examples">Examples</a> ·
+    <a href="docs/START_HERE.md">Documentation</a>
   </p>
 </div>
 
-![Editor ORIGAMI com um exemplo de Bubble Sort, painel de arquivos e botão de execução](docs/images/editor-desktop.png)
+![ORIGAMI editor with the Bubble Sort example, file panel, and Run button](docs/images/editor-desktop.png)
 
-## O laboratório em ação
+## The lab in action
 
-Execute um exemplo e abra **View results**. A linha do tempo permite voltar a uma comparação, observar a lista naquele instante e conferir a linha de código, as variáveis e o console. A reprodução usa o registro da execução e preserva a posição da página.
+Run an example and select **View results**. Use the timeline to revisit a comparison, see the list as it looked at that step, and inspect the corresponding line of code, variables, and console output. Playback uses the recorded trace and preserves your scroll position.
 
-![Reprodução de uma comparação real do Bubble Sort, com os dois valores destacados e os detalhes no inspector](docs/images/replay-desktop.png)
+![Bubble Sort replay showing two compared values highlighted, with event details in the inspector](docs/images/replay-desktop.png)
 
-| No editor | Durante a execução | Depois da execução |
+| In the editor | While the code runs | After the run |
 | :--- | :--- | :--- |
-| Crie, renomeie, importe e exclua arquivos Python. As alterações são salvas no navegador. | Pyodide executa o arquivo ativo em um Web Worker. A barra indica que há processamento em andamento. | Avance ou retroceda um passo, altere a velocidade e examine os valores registrados. |
+| Create, rename, import, and delete Python files. Changes are saved in your browser. | Pyodide runs the active file in a Web Worker. The progress bar shows when execution is underway. | Step forward or back, change the playback speed, and inspect the recorded values. |
 
 <details>
-<summary>Ver a interface em celular</summary>
+<summary>See the mobile layout</summary>
 
 <br>
-<img src="docs/images/editor-mobile.png" alt="Editor e painel de arquivos do ORIGAMI em português brasileiro no celular" width="360">
+<img src="docs/images/editor-mobile.png" alt="ORIGAMI editor and file panel on a mobile screen" width="360">
 
 </details>
 
-## Comece em minutos
+## Quick start
 
-Use Node.js 22.12+ na linha 22, Node.js 24 ou Node.js 26+.
+Use Node.js 22.12 or later in the 22.x series, Node.js 24, or Node.js 26 or later.
 
 ```sh
 git clone https://github.com/felipinhobxd/ORIGAMI.git
@@ -42,44 +42,44 @@ npm ci
 npm run dev
 ```
 
-1. Abra o endereço exibido pelo Vite.
-2. Escolha **Bubble Sort** no seletor de exemplos ou importe um arquivo `.py`.
-3. Clique em **Run**. O atalho dentro do editor é `Ctrl+Enter` ou `⌘+Enter`.
-4. Use **View results** para abrir a visualização. **Play** no último evento reinicia a reprodução do registro.
+1. Open the local URL printed by Vite.
+2. Choose **Bubble Sort** from the example picker or import a `.py` file.
+3. Click **Run**. The editor shortcut is `Ctrl+Enter` or `⌘+Enter`.
+4. Select **View results** to open the visualization. Pressing **Play** at the final event restarts playback from the beginning.
 
-O site abre em inglês na primeira visita. O cabeçalho oferece inglês, português brasileiro, espanhol, francês, alemão, hindi, russo, chinês simplificado, japonês e árabe.
+The site opens in English on your first visit. The language picker offers English, Brazilian Portuguese, Spanish, French, German, Hindi, Russian, Simplified Chinese, Japanese, and Arabic.
 
-### Seus arquivos
+### Your files
 
-- **New file** cria um arquivo com um comentário de boas-vindas no idioma da interface.
-- **Import .py** aceita vários arquivos Python em UTF-8 de até 16 KiB cada. Se um nome já existir, a cópia importada recebe um sufixo.
-- Os ícones ao lado do nome renomeiam ou excluem o arquivo selecionado. A exclusão exige confirmação e afeta a cópia no navegador.
-- **Saved locally** confirma que as alterações chegaram ao armazenamento do navegador. Os arquivos ficam em IndexedDB, por navegador e endereço do site.
+- **New file** creates a Python file with a welcome comment in the selected language.
+- **Import .py** accepts multiple UTF-8 Python files up to 16 KiB each. If a name already exists, the imported copy gets a numeric suffix.
+- The icons next to the file name let you rename or delete the selected file. Deletion requires confirmation and removes the browser copy.
+- **Saved locally** confirms that your changes reached browser storage. Files are saved in IndexedDB for the current browser and site address.
 
-## Exemplos
+## Examples
 
-| Exemplo | O que acompanhar |
+| Example | What to watch |
 | :--- | :--- |
-| **Bubble Sort** | Comparações adjacentes e trocas que movem os maiores valores para o fim. |
-| **Ordenação por inserção** | O deslocamento de cada elemento até sua posição na parte já ordenada. |
-| **Quicksort** | As partições em torno de um pivô e as chamadas recursivas. |
-| **Fatorial** | A pilha de chamadas e os retornos da recursão. |
-| **Busca em largura** | A ordem em que os nós entram na lista de visitados. |
+| **Bubble Sort** | Adjacent comparisons and swaps that move larger values to the end of the list. |
+| **Insertion sort** | Each value moving into place in the sorted portion of the list. |
+| **Quicksort** | Partitioning around a pivot and the recursive calls that follow. |
+| **Factorial** | The call stack as recursion deepens and each function returns. |
+| **Breadth-first search** | The order in which nodes are added to the visited list. |
 
-Os eventos de comparação e troca vêm das chamadas explícitas à API `origami`. Eventos genéricos registram linhas, chamadas, retornos, exceções e a parte observada das variáveis.
+Comparison and swap events come from explicit calls to the `origami` API. General trace events record lines, calls, returns, exceptions, and supported variable values.
 
-## Desenvolvimento
+## Development
 
-| Comando | Ação |
+| Command | What it does |
 | :--- | :--- |
-| `npm test` | Executa os testes unitários. |
-| `npm run typecheck` | Verifica os tipos do aplicativo e dos testes. |
-| `npm run build` | Monta o site estático em `dist/`. |
-| `npm run preview` | Serve o build local para revisão. |
-| `npx playwright install chromium` | Instala o navegador dos testes ponta a ponta. |
-| `npm run test:e2e` | Testa o build em Chromium. Execute `npm run build` antes. |
-| `npm run assets` | Prepara os arquivos locais do Pyodide. Também roda no dev e no build. |
+| `npm test` | Runs the unit tests. |
+| `npm run typecheck` | Checks types across the app and tests. |
+| `npm run build` | Builds the static site into `dist/`. |
+| `npm run preview` | Serves the build locally for review. |
+| `npx playwright install chromium` | Installs the browser used by the end-to-end tests. |
+| `npm run test:e2e` | Tests the build in Chromium. Run `npm run build` first. |
+| `npm run assets` | Prepares the local Pyodide files. The dev and build commands also run this step. |
 
-**Stack:** React, TypeScript, Vite, CodeMirror, Pyodide, IndexedDB, Vitest e Playwright.
+**Stack:** React, TypeScript, Vite, CodeMirror, Pyodide, IndexedDB, Vitest, and Playwright.
 
-Cada execução usa apenas o arquivo ativo. O código e os rascunhos ficam no navegador. Os arquivos do Pyodide são servidos junto com o aplicativo. O Web Worker mantém o editor responsivo, e o runtime é voltado para código de confiança. Consulte a [arquitetura](docs/03_ARCHITECTURE.md), o [contrato do trace](docs/05_EVENT_SCHEMA.md) e os [limites do runtime](docs/07_RUNTIME_SECURITY.md).
+Each run uses the active file. Source code and drafts stay in your browser. The app serves its own Pyodide assets, and a Web Worker keeps the editor responsive while running trusted code. See the [architecture](docs/03_ARCHITECTURE.md), [trace contract](docs/05_EVENT_SCHEMA.md), and [runtime limitations](docs/07_RUNTIME_SECURITY.md) for details.
