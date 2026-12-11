@@ -1,4 +1,13 @@
 {
+  "visualizerLibrary": "Visualisierungsbibliothek",
+  "libraryIntro": "Wähle eine Visualisierung, um ihr Python-Beispiel zu öffnen. Führe es aus, um die Aufzeichnung zu erkunden.",
+  "arrayVisualizer": "Array",
+  "libraryArray": "Sieh Werte nach Index sowie Vergleiche und Tauschvorgänge.",
+  "libraryStack": "Verfolge das Einfügen und Entfernen an der Stapelspitze.",
+  "libraryQueue": "Sieh, wie Elemente bei REAR eintreten und bei FRONT austreten.",
+  "libraryLinkedList": "Verfolge Knoten und Zeigeränderungen von HEAD bis NULL.",
+  "libraryCallStack": "Erkunde Funktionsaufrufe und Rückgaben bei der Rekursion.",
+  "recordedTiming": "Aufgezeichnetes Tempo",
   "stack": "Stapel",
   "queue": "Warteschlange",
   "linked_list": "Verkettete Liste",

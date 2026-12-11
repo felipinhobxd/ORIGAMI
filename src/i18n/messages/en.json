@@ -1,4 +1,13 @@
 {
+  "visualizerLibrary": "Visualizer Library",
+  "libraryIntro": "Choose a visualizer to open its Python example. Run it to explore the trace.",
+  "arrayVisualizer": "Array",
+  "libraryArray": "See indexed values, comparisons, and swaps.",
+  "libraryStack": "Follow insertions and removals at the top of the stack.",
+  "libraryQueue": "Watch elements enter at REAR and leave from FRONT.",
+  "libraryLinkedList": "Follow nodes and pointer changes from HEAD to NULL.",
+  "libraryCallStack": "Explore function calls and returns through recursion.",
+  "recordedTiming": "Recorded timing",
   "stack": "Stack",
   "queue": "Queue",
   "linked_list": "Linked List",

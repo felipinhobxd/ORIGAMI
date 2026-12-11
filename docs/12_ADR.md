@@ -113,3 +113,11 @@ Este documento registra decisões iniciais. Novas decisões devem incluir contex
 **Decisão:** implementar classes explícitas em `origami` com snapshots pequenos pós-operação e IDs estáveis por execução. A lista usa ponteiros próprios e emite diferenças entre ligações observadas. A timeline lê o trace existente, usa as diferenças de timestamps para reproduzir e reaplica eventos a partir de checkpoints. O painel de código do replay usa as posições UTF-8 fornecidas pelo CPython quando disponíveis.
 
 **Consequências:** estruturas Python comuns continuam disponíveis ao usuário. A visualização semântica usa as classes instrumentadas. A cópia de leitura revela a instrução em rolagem interna, sem deslocar a página ou o editor principal.
+
+## ADR-013 — Ritmo de leitura no replay
+
+**Contexto:** intervalos muito curtos entre eventos registrados tornam as mudanças difíceis de acompanhar.
+
+**Decisão:** usar por padrão o maior valor entre o intervalo observado e o intervalo mínimo de leitura de cada tipo de evento. Operações semânticas e chamadas e retornos recebem mais tempo de leitura. Manter **Tempo gravado** como opção para reproduzir as diferenças de timestamps diretamente.
+
+**Consequências:** ambos os modos usam os mesmos eventos, posições e estados. A velocidade de apresentação fica separada da execução Python e a navegação manual continua imediata.

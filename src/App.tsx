@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Activity, ArrowDown, ArrowUpRight, Braces, ChartNoAxesColumnIncreasing, CircleAlert, Code2, FileCode2, FolderOpen, LoaderCircle, Pencil, Play, Plus, RotateCcw, Square, Terminal, Trash2, Upload } from 'lucide-react';
+import { Activity, ArrowDown, ArrowUpRight, Braces, ChartNoAxesColumnIncreasing, CircleAlert, Code2, FileCode2, FolderOpen, LayoutGrid, LoaderCircle, Pencil, Play, Plus, RotateCcw, Square, Terminal, Trash2, Upload } from 'lucide-react';
 import { DeleteFileDialog, FileDialog } from './components/FileDialog';
 import { Console, Inspector } from './components/Inspector';
 import { Timeline } from './components/Timeline';
 import { Visualizer } from './components/Visualizer';
 import { ExecutionSource } from './components/ExecutionSource';
 import { StructureVisualizer } from './components/StructureVisualizer';
+import { VisualizerLibrary } from './components/VisualizerLibrary';
 import { limits, type RunStatus } from './domain/events';
 import { createReplay, initialTimeline, playbackDelay, timelineReducer } from './domain/replay';
 import { structureKind } from './domain/structures';
@@ -29,12 +30,14 @@ export default function App() {
   const [result, setResult] = useState(initialRun);
   const [runStatus, setRunStatus] = useState<RunStatus>('idle');
   const [fileDialog, setFileDialog] = useState<'create' | 'rename' | 'delete' | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importReport, setImportReport] = useState<{ count: number; skipped: string[] }>();
   const [createdFile, setCreatedFile] = useState<string>();
   const [timeline, dispatch] = useReducer(timelineReducer, initialTimeline);
   const cancel = useRef<(() => void) | undefined>(undefined);
   const picker = useRef<HTMLInputElement>(null);
+  const libraryButton = useRef<HTMLButtonElement>(null);
   const resultsPanel = useRef<HTMLElement>(null);
   const newFileButton = useRef<HTMLButtonElement>(null);
   const mounted = useRef(true);
@@ -54,9 +57,9 @@ export default function App() {
   useEffect(() => {
     if (!timeline.playing) return;
     const timer = window.setTimeout(() => dispatch({ type: 'tick', length: result.events.length }),
-      playbackDelay(result.events, timeline.index, timeline.speed));
+      playbackDelay(result.events, timeline.index, timeline.speed, timeline.pace));
     return () => window.clearTimeout(timer);
-  }, [timeline.playing, timeline.index, timeline.speed, result.events]);
+  }, [timeline.playing, timeline.index, timeline.speed, timeline.pace, result.events]);
 
   const run = useCallback(() => {
     if (locked || !file) return;
@@ -88,6 +91,19 @@ export default function App() {
     upsert(next, true);
     setCreatedFile(undefined);
     clearResults();
+  }
+
+  function chooseExample(next: Example) {
+    const alreadyOpen = files.find((item) => item.example === next);
+    if (alreadyOpen && alreadyOpen.id === activeFile?.id) return;
+    openExample(next);
+    setCreatedFile(undefined);
+    clearResults();
+  }
+
+  function closeLibrary() {
+    setLibraryOpen(false);
+    requestAnimationFrame(() => libraryButton.current?.focus({ preventScroll: true }));
   }
 
   function commitFileName(name: string) {
@@ -177,17 +193,15 @@ export default function App() {
               event.currentTarget.value = '';
               void importFromDevice(selected);
             }} />
+            <button ref={libraryButton} className="new-file library-button" disabled={locked}
+              onClick={() => setLibraryOpen(true)} aria-haspopup="dialog">
+              <LayoutGrid size={15} />{t('visualizerLibrary')}
+            </button>
             <button className="new-file import-button" disabled={locked} onClick={() => picker.current?.click()}>
               <Upload size={15} />{t(importing ? 'importingFiles' : 'importFiles')}
             </button>
-            <select value="" aria-label={t('example')} disabled={locked} onChange={(event) => {
-              const next = event.target.value as Example;
-              const existing = files.find((item) => item.example === next);
-              if (existing && existing.id === activeFile?.id) return;
-              openExample(next);
-              setCreatedFile(undefined);
-              clearResults();
-            }}>
+            <select value="" aria-label={t('example')} disabled={locked}
+              onChange={(event) => chooseExample(event.target.value as Example)}>
               <option value="" disabled>{t('examples')}</option>
               {(Object.keys(examples) as Example[]).map((key) => <option key={key} value={key}>{t(key)}</option>)}
             </select>
@@ -264,6 +278,10 @@ export default function App() {
       {(fileDialog === 'create' || fileDialog === 'rename') && <FileDialog file={fileDialog === 'rename' ? activeFile : undefined} files={files}
         onClose={() => setFileDialog(null)} onSave={commitFileName} />}
       {fileDialog === 'delete' && activeFile && <DeleteFileDialog file={activeFile} onClose={() => setFileDialog(null)} onDelete={confirmDelete} />}
+      {libraryOpen && <VisualizerLibrary onClose={closeLibrary} onChoose={(next) => {
+        chooseExample(next);
+        closeLibrary();
+      }} />}
       <footer>
         <span>ORIGAMI</span>
         <a href={import.meta.env.BASE_URL + 'runtime.html'}>{t('about')} <ArrowUpRight size={13} /></a>

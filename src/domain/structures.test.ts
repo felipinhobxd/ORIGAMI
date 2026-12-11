@@ -45,7 +45,12 @@ describe('structure events', () => {
     expect(replay(40).locals.step).toBe(38);
     expect(replay(0).structure).toBeUndefined();
     expect(replay(45).structure).toBe(updated);
-    expect(playbackDelay(timeline, 39, 0.5)).toBe(8);
+    expect(playbackDelay(timeline, 39, 0.5, 'guided')).toBe(330);
+    expect(playbackDelay(timeline, 1, 1, 'guided')).toBe(475);
+    expect(playbackDelay(timeline, 1, 2, 'guided')).toBe(237.5);
+    expect(playbackDelay(timeline, 39, 1, 'recorded')).toBe(4);
+    const delayed = [...timeline.slice(0, 2), { ...timeline[2], timeMs: 1004 }];
+    expect(playbackDelay(delayed, 1, 1, 'guided')).toBe(1000);
     expect(JSON.stringify(timeline)).toBe(before);
   });
 });

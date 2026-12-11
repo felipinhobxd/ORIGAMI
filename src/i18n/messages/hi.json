@@ -1,4 +1,13 @@
 {
+  "visualizerLibrary": "दृश्यांकन लाइब्रेरी",
+  "libraryIntro": "Python उदाहरण खोलने के लिए दृश्यांकन चुनें। ट्रेस देखने के लिए उसे चलाएँ।",
+  "arrayVisualizer": "ऐरे",
+  "libraryArray": "इंडेक्स वाले मान, तुलना और अदला-बदली देखें।",
+  "libraryStack": "स्टैक के शीर्ष पर जोड़ना और हटाना देखें।",
+  "libraryQueue": "तत्वों को REAR से आते और FRONT से जाते देखें।",
+  "libraryLinkedList": "HEAD से NULL तक नोड और पॉइंटर बदलाव देखें।",
+  "libraryCallStack": "रिकर्शन में फ़ंक्शन कॉल और वापसी देखें।",
+  "recordedTiming": "दर्ज समय",
   "stack": "स्टैक",
   "queue": "क्यू",
   "linked_list": "लिंक्ड लिस्ट",

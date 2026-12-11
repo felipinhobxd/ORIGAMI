@@ -1,4 +1,13 @@
 {
+  "visualizerLibrary": "可视化库",
+  "libraryIntro": "选择一个可视化工具以打开 Python 示例。运行后即可查看追踪记录。",
+  "arrayVisualizer": "数组",
+  "libraryArray": "查看各索引处的值、比较和交换。",
+  "libraryStack": "跟踪栈顶的插入与移除。",
+  "libraryQueue": "查看元素从 REAR 入队、从 FRONT 出队。",
+  "libraryLinkedList": "从 HEAD 到 NULL 跟踪节点和指针变化。",
+  "libraryCallStack": "通过递归探索函数调用和返回。",
+  "recordedTiming": "记录时序",
   "stack": "栈",
   "queue": "队列",
   "linked_list": "链表",

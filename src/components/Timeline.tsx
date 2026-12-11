@@ -39,8 +39,12 @@ export function Timeline({ events, state, dispatch }: {
         <button aria-label={t('end')} title={t('end')} disabled={state.index >= end} onClick={() => dispatch({ type: 'end', length })}><FastForward /></button>
       </div>
       <label className="speed"><span>{t('speed')}</span>
-        <select aria-label={t('speed')} value={state.speed} onChange={(event) => dispatch({ type: 'speed', speed: Number(event.target.value) })}>
-          {[0.01, 0.1, 0.5, 1, 2, 4].map((speed) => <option key={speed} value={speed}>{number.format(speed)}×</option>)}
+        <select aria-label={t('speed')} value={state.pace === 'recorded' ? 'recorded' : state.speed} onChange={(event) => {
+          const value = event.target.value;
+          dispatch(value === 'recorded' ? { type: 'recorded' } : { type: 'speed', speed: Number(value) });
+        }}>
+          {[0.5, 1, 2, 4].map((speed) => <option key={speed} value={speed}>{number.format(speed)}×</option>)}
+          <option value="recorded">{t('recordedTiming')}</option>
         </select>
       </label>
     </div>

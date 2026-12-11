@@ -1,4 +1,13 @@
 {
+  "visualizerLibrary": "مكتبة التصورات",
+  "libraryIntro": "اختر تصورًا لفتح مثال Python الخاص به، ثم شغّله لاستكشاف سجل التتبع.",
+  "arrayVisualizer": "المصفوفة",
+  "libraryArray": "شاهد القيم حسب الفهرس والمقارنات والتبديلات.",
+  "libraryStack": "تابع الإضافة والإزالة عند قمة المكدس.",
+  "libraryQueue": "شاهد العناصر تدخل عند REAR وتخرج من FRONT.",
+  "libraryLinkedList": "تابع العقد وتغييرات المؤشرات من HEAD إلى NULL.",
+  "libraryCallStack": "استكشف استدعاءات الدوال وعودتها في التنفيذ التكراري.",
+  "recordedTiming": "التوقيت المسجل",
   "stack": "المكدس",
   "queue": "قائمة الانتظار",
   "linked_list": "القائمة المرتبطة",

@@ -15,7 +15,7 @@
 
 ## The lab in action
 
-Run an example and select **View results**. Use the timeline to revisit an operation, see the structure as it looked at that step, and inspect the executed instruction alongside the visualization. Playback uses the recorded timestamps and leaves the page and primary editor in place.
+Open the **Visualizer Library** in the Files panel to browse Array, Stack, Queue, Linked List, and Call Stack examples. Run an example and select **View results** to inspect the executed instruction alongside the visualization. Playback gives each step time to appear and holds visual operations a little longer. Choose **Recorded timing** to use the original event intervals.
 
 ![Bubble Sort replay showing two compared values highlighted, with event details in the inspector](docs/images/replay-desktop.png)
 

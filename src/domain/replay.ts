@@ -55,9 +55,18 @@ function apply(state: ReplayState, event: TraceEvent): ReplayState {
   }
 }
 
-export function playbackDelay(events: readonly TraceEvent[], index: number, speed: number) {
+export type PlaybackPace = 'guided' | 'recorded';
+
+export function playbackDelay(events: readonly TraceEvent[], index: number, speed: number, pace: PlaybackPace) {
+  const current = events[index];
   const next = events[index + 1];
-  return next ? (next.timeMs - events[index].timeMs) / speed : 0;
+  if (!current || !next) return 0;
+  const recordedGap = next.timeMs - current.timeMs;
+  if (pace === 'recorded') return recordedGap;
+  const visualOperation = isStructureEvent(current) ||
+    current.type === 'algorithm.compare' || current.type === 'algorithm.swap' ||
+    current.type === 'execution.call' || current.type === 'execution.return';
+  return Math.max(recordedGap, visualOperation ? 475 : 165) / speed;
 }
 
 export function createReplay(events: readonly TraceEvent[]) {
@@ -76,19 +85,21 @@ export function createReplay(events: readonly TraceEvent[]) {
   };
 }
 
-export type TimelineState = { index: number; playing: boolean; speed: number };
-export const initialTimeline: TimelineState = { index: 0, playing: false, speed: 1 };
+export type TimelineState = { index: number; playing: boolean; speed: number; pace: PlaybackPace };
+export const initialTimeline: TimelineState = { index: 0, playing: false, speed: 1, pace: 'guided' };
 export type TimelineAction =
   | { type: 'start' | 'end' | 'previous' | 'next' | 'tick' | 'toggle'; length: number }
   | { type: 'seek'; index: number; length: number }
   | { type: 'speed'; speed: number }
+  | { type: 'recorded' }
   | { type: 'reset' }
   | { type: 'pause' };
 
 export function timelineReducer(state: TimelineState, action: TimelineAction): TimelineState {
-  if (action.type === 'reset') return { ...initialTimeline, speed: state.speed };
+  if (action.type === 'reset') return { ...initialTimeline, speed: state.speed, pace: state.pace };
   if (action.type === 'pause') return { ...state, playing: false };
-  if (action.type === 'speed') return { ...state, speed: action.speed };
+  if (action.type === 'speed') return { ...state, speed: action.speed, pace: 'guided' };
+  if (action.type === 'recorded') return { ...state, pace: 'recorded' };
   const end = Math.max(0, action.length - 1);
   switch (action.type) {
     case 'start': return { ...state, index: 0, playing: false };

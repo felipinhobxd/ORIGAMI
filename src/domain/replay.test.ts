@@ -20,7 +20,10 @@ describe('linha do tempo', () => {
     state = timelineReducer(state, { type: 'seek', length, index: 3 });
     expect(timelineReducer(state, { type: 'previous', length }).index).toBe(2);
     state = timelineReducer(state, { type: 'speed', speed: 4 });
-    expect(timelineReducer(state, { type: 'start', length })).toEqual({ index: 0, playing: false, speed: 4 });
+    expect(timelineReducer(state, { type: 'start', length })).toEqual({ index: 0, playing: false, speed: 4, pace: 'guided' });
+    const recorded = timelineReducer(state, { type: 'recorded' });
+    expect(timelineReducer(recorded, { type: 'reset' }).pace).toBe('recorded');
+    expect(timelineReducer(recorded, { type: 'speed', speed: 0.5 }).pace).toBe('guided');
   });
 
   it('reconstrói lista, variáveis e saída nos dois sentidos passando por checkpoints', () => {

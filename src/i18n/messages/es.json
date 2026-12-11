@@ -1,4 +1,13 @@
 {
+  "visualizerLibrary": "Biblioteca de visualizadores",
+  "libraryIntro": "Elige un visualizador para abrir su ejemplo en Python. Ejecútalo para explorar la traza.",
+  "arrayVisualizer": "Arreglo",
+  "libraryArray": "Observa valores por índice, comparaciones e intercambios.",
+  "libraryStack": "Sigue las inserciones y eliminaciones en la cima de la pila.",
+  "libraryQueue": "Mira cómo entran los elementos por REAR y salen por FRONT.",
+  "libraryLinkedList": "Sigue los nodos y cambios de puntero de HEAD a NULL.",
+  "libraryCallStack": "Explora llamadas y retornos de funciones mediante la recursión.",
+  "recordedTiming": "Tiempo registrado",
   "stack": "Pila",
   "queue": "Cola",
   "linked_list": "Lista enlazada",

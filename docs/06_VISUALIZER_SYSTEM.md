@@ -93,9 +93,13 @@ Para facilitar a experiência, `origami` pode oferecer helpers para mutação in
 - Pause interrompe playback, não necessariamente uma execução Python que já terminou.
 - Step anterior/próximo muda o índice em uma unidade de evento.
 - Scrub seleciona diretamente índice/tempo.
-- A reprodução usa as diferenças entre os timestamps registrados e aplica a velocidade escolhida. A navegação manual escolhe um evento imediatamente.
+- A reprodução padrão mantém cada evento visível por um intervalo mínimo de leitura e dá mais tempo às operações semânticas e às chamadas e retornos. A velocidade escolhida se aplica a esse ritmo. A opção **Tempo gravado** usa diretamente a diferença entre timestamps. A execução Python e os timestamps do trace são independentes desse ritmo. A navegação manual escolhe um evento imediatamente.
 - Ao selecionar evento, atualizar código, inspector e visualizador de maneira coordenada.
 - O replay apresenta uma cópia de leitura do código executado ao lado do visualizador em desktop. A cópia acompanha o trecho ativo com rolagem interna. O editor principal e a página preservam sua posição. No celular, os painéis aparecem em sequência.
+
+## Biblioteca
+
+O botão **Visualizer Library** no painel Arquivos reúne os visualizadores que já existem no aplicativo. Escolher um abre o exemplo correspondente ou seu rascunho salvo. O código executa ao acionar **Run**.
 
 ## Performance
 

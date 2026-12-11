@@ -1,4 +1,13 @@
 {
+  "visualizerLibrary": "可視化ライブラリ",
+  "libraryIntro": "可視化を選ぶと Python の例が開きます。実行してトレースを確認してください。",
+  "arrayVisualizer": "配列",
+  "libraryArray": "インデックスごとの値、比較、交換を確認します。",
+  "libraryStack": "スタックの先頭への追加と取り出しをたどります。",
+  "libraryQueue": "要素が REAR から入り FRONT から出る様子を確認します。",
+  "libraryLinkedList": "HEAD から NULL までノードとポインターの変化をたどります。",
+  "libraryCallStack": "再帰で関数の呼び出しと復帰を確認します。",
+  "recordedTiming": "記録どおりの速度",
   "stack": "スタック",
   "queue": "キュー",
   "linked_list": "連結リスト",

@@ -1,4 +1,13 @@
 {
+  "visualizerLibrary": "Bibliothèque de visualiseurs",
+  "libraryIntro": "Choisissez un visualiseur pour ouvrir son exemple Python. Exécutez-le pour explorer la trace.",
+  "arrayVisualizer": "Tableau",
+  "libraryArray": "Observez les valeurs par indice, les comparaisons et les échanges.",
+  "libraryStack": "Suivez les ajouts et retraits au sommet de la pile.",
+  "libraryQueue": "Observez les éléments entrer par REAR et sortir par FRONT.",
+  "libraryLinkedList": "Suivez les nœuds et les changements de pointeur de HEAD à NULL.",
+  "libraryCallStack": "Explorez les appels et retours de fonctions avec la récursion.",
+  "recordedTiming": "Temps enregistré",
   "stack": "Pile",
   "queue": "File",
   "linked_list": "Liste chaînée",

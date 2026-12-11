@@ -58,7 +58,8 @@ test('shows a progress bar and keeps the page and editor scroll positions during
 test('Bubble Sort gera comparações e trocas coerentes e a timeline nunca refaz a execução', async ({ page }) => {
   const external: string[] = [];
   const errors: string[] = [];
-  page.context().on('request', (request) => { if (!request.url().startsWith('http://127.0.0.1:4173/')) external.push(request.url()); });
+  const origin = new URL(page.url()).origin;
+  page.context().on('request', (request) => { if (new URL(request.url()).origin !== origin) external.push(request.url()); });
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   await run(page);
@@ -97,7 +98,7 @@ test('Bubble Sort gera comparações e trocas coerentes e a timeline nunca refaz
   await expect(slider).toHaveValue(String(swap.seq));
   await page.getByRole('button', { name: 'Go to start' }).click();
   await expect(slider).toHaveValue('0');
-  await page.getByRole('combobox', { name: 'Speed' }).selectOption('0.01');
+  await page.getByRole('combobox', { name: 'Speed' }).selectOption('0.5');
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Pause' }).click();
